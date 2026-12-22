@@ -110,6 +110,12 @@ Then restart ComfyUI.
 
 ---
 
+### Acknowledgments
+
+- [INuBq8/ComfyUI-Speech-Bubble](https://github.com/INuBq8/ComfyUI-Speech-Bubble): Referenced for the bubble border dilation optimization (bounding-box cropping with repeated 3×3 `MaxFilter`) and input parameter grouping / tooltips.
+
+---
+
 ### License
 
 This project is licensed under the [MIT License](LICENSE).

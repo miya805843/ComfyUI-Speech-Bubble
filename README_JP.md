@@ -111,6 +111,12 @@ git clone https://github.com/miya805843/ComfyUI-Speech-Bubble.git
 
 ---
 
+### 謝辞
+
+- [INuBq8/ComfyUI-Speech-Bubble](https://github.com/INuBq8/ComfyUI-Speech-Bubble): 吹き出し枠線描画の高速化（外接矩形切り出し＋3×3 `MaxFilter` 反復方式）およびパラメータのグルーピング・ツールチップ設計の参考にさせていただきました。
+
+---
+
 ### ライセンス
 
 本プロジェクトは [MIT License](LICENSE) の下で公開されています。
