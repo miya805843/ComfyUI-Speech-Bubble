@@ -666,7 +666,7 @@ class BubbleDrawer:
 
     @classmethod
     def _get_tail_points(cls, cx, cy, rx, ry, tail_dir, tail_length, tail_target_pos: Optional[Tuple[float, float]] = None) -> Optional[List[Tuple[float, float]]]:
-        spread = 0.25
+        spread = 0.25 / 3
         if tail_dir == "target" and tail_target_pos is not None:
             target_info = cls._resolve_target_tail(cx, cy, rx, ry, tail_target_pos)
             if target_info is None:
