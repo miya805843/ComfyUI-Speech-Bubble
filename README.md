@@ -16,7 +16,7 @@ A custom node for **[ComfyUI](https://github.com/comfyanonymous/ComfyUI)** that 
 
 ---
 
-> **Upgrading to v2.0.0:** Parameter order in `INPUT_TYPES` has been regrouped by purpose and new parameters (`char_spacing`, `tail_target_x`, `tail_target_y`) have been added. Because ComfyUI stores widget values as an ordered list, workflows saved with v1.x will load values into mismatched fields. Re-create the node (or right-click → *Fix node*), re-enter your settings, and save the workflow once.
+> **Upgrading to v2.0.0:** Parameter order in `INPUT_TYPES` has been regrouped by purpose and new parameters (`char_spacing`, `tail_width`, `tail_target_x`, `tail_target_y`) have been added. Because ComfyUI stores widget values as an ordered list, workflows saved with v1.x will load values into mismatched fields. Re-create the node (or right-click → *Fix node*), re-enter your settings, and save the workflow once.
 
 ---
 
@@ -32,10 +32,11 @@ A custom node for **[ComfyUI](https://github.com/comfyanonymous/ComfyUI)** that 
   - `thought`: Cloud shape with thought dots.
   - `shout`: Spiked burst bubble.
   - `seed`: Parameter to vary cloud and spike shapes (supports ComfyUI's `control_after_generate`).
-- **Tail Direction, Target Aiming, and Length**:
+- **Tail Direction, Target Aiming, Length, and Base Width**:
   - Direction: `bottom_left`, `bottom_right`, `top_left`, `top_right`, `target`, or `none`.
   - `target` mode aims the tail tip toward normalized image coordinates (`tail_target_x`, `tail_target_y`).
   - `tail_length`: Adjusts the tail length multiplier (`1.0` reaches the target coordinates directly in `target` mode).
+  - `tail_width`: Adjusts the tail base width multiplier (`0.2` to `3.0`) for `ellipse` and `rounded_rect` bubbles.
 - **Bubble Border Performance**:
   - Border dilation runs only inside the bubble's bounding box using repeated 3×3 `MaxFilter` passes rather than scanning the entire 2× supersampled canvas.
 - **Bubble Background Opacity**:
@@ -99,6 +100,7 @@ Then restart ComfyUI.
 | `seed` | `INT` | `0` | Random seed for procedural shapes (supports `control_after_generate`). |
 | `tail_direction` | `ENUM` | `bottom_left`| Tail direction preset (`bottom_left`, `bottom_right`, `top_left`, `top_right`), `target` (aim at `tail_target_x`/`y`), or `none`. |
 | `tail_length` | `FLOAT` | `0.7` | Tail length multiplier (`0.0` to `3.0`). In `target` mode, `1.0` reaches the target coordinates directly. |
+| `tail_width` | `FLOAT` | `1.0` | Tail base width multiplier (`0.2` to `3.0`, `1.0` = narrow base, `3.0` = wide base). Used for `ellipse` and `rounded_rect`. |
 | `tail_target_x` / `tail_target_y` | `FLOAT` | `0.5`, `0.5` | Normalized target coordinates for the tail tip (`0.0` to `1.0`). Used when `tail_direction` is `target`. |
 | `bubble_color` | `STRING` | `#FFFFFF` | Hex code or color name for the bubble background. |
 | `bubble_border_width` | `INT` | `3` | Border thickness for the bubble in pixels. |

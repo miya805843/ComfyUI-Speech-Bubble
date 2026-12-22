@@ -139,6 +139,14 @@ class SpeechBubbleNode:
                     "display": "slider",
                     "tooltip": "Tail length multiplier. In target mode, 1.0 reaches the target coordinates directly."
                 }),
+                "tail_width": ("FLOAT", {
+                    "default": 1.0,
+                    "min": 0.2,
+                    "max": 3.0,
+                    "step": 0.1,
+                    "display": "slider",
+                    "tooltip": "Tail base width multiplier (1.0 = standard narrow base, 3.0 = wide base). Used for ellipse and rounded_rect."
+                }),
                 "tail_target_x": ("FLOAT", {
                     "default": 0.5,
                     "min": 0.0,
@@ -220,6 +228,7 @@ class SpeechBubbleNode:
         bubble_color: str,
         bubble_border_width: int,
         bubble_border_color: str,
+        tail_width: float = 1.0,
         char_spacing: int = 0,
         tail_target_x: float = 0.5,
         tail_target_y: float = 0.5,
@@ -268,6 +277,7 @@ class SpeechBubbleNode:
                 seed=current_seed,
                 char_spacing=char_spacing,
                 tail_target_ratio=(tail_target_x, tail_target_y),
+                tail_width=tail_width,
             )
 
             # アルファ合成

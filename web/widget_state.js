@@ -6,41 +6,66 @@ app.registerExtension({
         if (node.comfyClass !== "SpeechBubbleNode") return;
 
         const tailDirWidget = node.widgets?.find(w => w.name === "tail_direction");
-        if (!tailDirWidget) return;
+        const bubbleTypeWidget = node.widgets?.find(w => w.name === "bubble_type");
+        if (!tailDirWidget && !bubbleTypeWidget) return;
 
-        const targetWidgetNames = ["tail_target_x", "tail_target_y"];
+        const setDisabled = (name, disabled) => {
+            const w = node.widgets?.find(widget => widget.name === name);
+            if (!w) return;
+            w.disabled = disabled;
+            w.options = w.options || {};
+            w.options.disabled = disabled;
+        };
 
-        // tail_direction が target 以外のときはターゲット座標ウィジェットを無効化する
-        const updateTailTargetState = () => {
-            const shouldDisable = tailDirWidget.value !== "target";
-            for (const name of targetWidgetNames) {
-                const w = node.widgets?.find(widget => widget.name === name);
-                if (!w) continue;
-                w.disabled = shouldDisable;
-                w.options = w.options || {};
-                w.options.disabled = shouldDisable;
-            }
+        // 選択モードに応じて未使用パラメータのウィジェットを無効化する
+        const updateWidgetStates = () => {
+            const tailDir = tailDirWidget?.value;
+            const bubbleType = bubbleTypeWidget?.value;
+
+            const isTailNone = tailDir === "none";
+            const isTargetMode = tailDir === "target";
+            const isProceduralShape = bubbleType === "thought" || bubbleType === "shout";
+            const isPolygonTailBubble = bubbleType === "ellipse" || bubbleType === "rounded_rect";
+
+            // しっぽ関連
+            setDisabled("tail_target_x", !isTargetMode);
+            setDisabled("tail_target_y", !isTargetMode);
+            setDisabled("tail_length", isTailNone);
+            setDisabled("tail_width", isTailNone || !isPolygonTailBubble);
+
+            // ランダム形状（thought / shout）関連
+            setDisabled("thought_bump_size", !isProceduralShape);
+            setDisabled("seed", !isProceduralShape);
+            setDisabled("control_after_generate", !isProceduralShape);
+
             node.setDirtyCanvas?.(true, true);
             node.graph?.setDirtyCanvas?.(true, true);
         };
 
-        // 値変更時に無効状態を同期
-        const origCallback = tailDirWidget.callback;
-        tailDirWidget.callback = function () {
-            const res = origCallback?.apply(this, arguments);
-            updateTailTargetState();
-            return res;
+        const wrapCallback = (widget) => {
+            if (!widget) return;
+            const origCallback = widget.callback;
+            widget.callback = function () {
+                const res = origCallback?.apply(this, arguments);
+                updateWidgetStates();
+                return res;
+            };
         };
+
+        // 値変更時に無効状態を同期
+        wrapCallback(tailDirWidget);
+        wrapCallback(bubbleTypeWidget);
 
         // ワークフロー読み込み完了後に無効状態を同期
         const origOnConfigure = node.onConfigure;
         node.onConfigure = function () {
             const res = origOnConfigure?.apply(this, arguments);
-            updateTailTargetState();
+            updateWidgetStates();
             return res;
         };
 
-        // 初回生成時にも状態を反映
-        updateTailTargetState();
+        // 初回生成時および制御ウィジェット後続追加時に状態を反映
+        updateWidgetStates();
+        setTimeout(updateWidgetStates, 0);
     }
 });

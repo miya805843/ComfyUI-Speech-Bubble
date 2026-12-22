@@ -308,6 +308,7 @@ class BubbleDrawer:
         seed: int = 0,
         char_spacing: int = 0,
         tail_target_ratio: Tuple[float, float] = (0.5, 0.5),
+        tail_width: float = 1.0,
     ) -> Image.Image:
         """高品質な吹き出し画像を生成（透明背景RGBA）"""
         img_w, img_h = image_size
@@ -394,9 +395,9 @@ class BubbleDrawer:
 
         # 形状に応じたシルエットを白(255)で塗りつぶし
         if bubble_type == "ellipse":
-            cls._draw_ellipse_silhouette(mask_draw, sbx0, sby0, sbx1, sby1, tail_direction, tail_length, tail_target_pos=tail_target_pos)
+            cls._draw_ellipse_silhouette(mask_draw, sbx0, sby0, sbx1, sby1, tail_direction, tail_length, tail_target_pos=tail_target_pos, tail_width=tail_width)
         elif bubble_type == "rounded_rect":
-            cls._draw_rounded_rect_silhouette(mask_draw, sbx0, sby0, sbx1, sby1, tail_direction, tail_length, tail_target_pos=tail_target_pos)
+            cls._draw_rounded_rect_silhouette(mask_draw, sbx0, sby0, sbx1, sby1, tail_direction, tail_length, tail_target_pos=tail_target_pos, tail_width=tail_width)
         elif bubble_type == "thought":
             cls._draw_thought_silhouette(mask_draw, sbx0, sby0, sbx1, sby1, tail_direction, tail_length, rng, thought_bump_size)
         elif bubble_type == "shout":
@@ -462,19 +463,19 @@ class BubbleDrawer:
         return result
 
     @classmethod
-    def _draw_ellipse_silhouette(cls, draw, x0, y0, x1, y1, tail_dir, tail_length, tail_target_pos: Optional[Tuple[float, float]] = None):
+    def _draw_ellipse_silhouette(cls, draw, x0, y0, x1, y1, tail_dir, tail_length, tail_target_pos: Optional[Tuple[float, float]] = None, tail_width: float = 1.0):
         cx = (x0 + x1) / 2
         cy = (y0 + y1) / 2
         rx = (x1 - x0) / 2
         ry = (y1 - y0) / 2
         draw.ellipse([x0, y0, x1, y1], fill=255)
         if tail_dir != "none" and tail_length > 0:
-            tail_points = cls._get_tail_points(cx, cy, rx, ry, tail_dir, tail_length, tail_target_pos=tail_target_pos)
+            tail_points = cls._get_tail_points(cx, cy, rx, ry, tail_dir, tail_length, tail_target_pos=tail_target_pos, tail_width=tail_width)
             if tail_points:
                 draw.polygon(tail_points, fill=255)
 
     @classmethod
-    def _draw_rounded_rect_silhouette(cls, draw, x0, y0, x1, y1, tail_dir, tail_length, tail_target_pos: Optional[Tuple[float, float]] = None):
+    def _draw_rounded_rect_silhouette(cls, draw, x0, y0, x1, y1, tail_dir, tail_length, tail_target_pos: Optional[Tuple[float, float]] = None, tail_width: float = 1.0):
         radius = min((x1 - x0), (y1 - y0)) * 0.15
         draw.rounded_rectangle([x0, y0, x1, y1], radius=radius, fill=255)
         if tail_dir != "none" and tail_length > 0:
@@ -482,7 +483,7 @@ class BubbleDrawer:
             cy = (y0 + y1) / 2
             rx = (x1 - x0) / 2
             ry = (y1 - y0) / 2
-            tail_points = cls._get_tail_points(cx, cy, rx, ry, tail_dir, tail_length, tail_target_pos=tail_target_pos)
+            tail_points = cls._get_tail_points(cx, cy, rx, ry, tail_dir, tail_length, tail_target_pos=tail_target_pos, tail_width=tail_width)
             if tail_points:
                 draw.polygon(tail_points, fill=255)
 
@@ -665,8 +666,9 @@ class BubbleDrawer:
         return (param_angle, edge_x, edge_y, tx - edge_x, ty - edge_y)
 
     @classmethod
-    def _get_tail_points(cls, cx, cy, rx, ry, tail_dir, tail_length, tail_target_pos: Optional[Tuple[float, float]] = None) -> Optional[List[Tuple[float, float]]]:
-        spread = 0.25 / 3
+    def _get_tail_points(cls, cx, cy, rx, ry, tail_dir, tail_length, tail_target_pos: Optional[Tuple[float, float]] = None, tail_width: float = 1.0) -> Optional[List[Tuple[float, float]]]:
+        base_spread = 0.25 / 3
+        spread = max(0.01, base_spread * tail_width)
         if tail_dir == "target" and tail_target_pos is not None:
             target_info = cls._resolve_target_tail(cx, cy, rx, ry, tail_target_pos)
             if target_info is None:

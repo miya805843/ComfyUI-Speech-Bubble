@@ -17,7 +17,7 @@
 
 ---
 
-> **v2.0.0 へのアップグレード注意:** `INPUT_TYPES` のパラメータ順序を用途別グループに再構成し、新規パラメータ（`char_spacing`、`tail_target_x`、`tail_target_y`）を追加しています。ComfyUIはウィジェット値を表示順の配列として保存するため、v1.x で作成したワークフローでは値が別の項目にズレて読み込まれます。ノードを再作成（または右クリック → *Fix node*）し、設定を入力し直して保存してください。
+> **v2.0.0 へのアップグレード注意:** `INPUT_TYPES` のパラメータ順序を用途別グループに再構成し、新規パラメータ（`char_spacing`、`tail_width`、`tail_target_x`、`tail_target_y`）を追加しています。ComfyUIはウィジェット値を表示順の配列として保存するため、v1.x で作成したワークフローでは値が別の項目にズレて読み込まれます。ノードを再作成（または右クリック → *Fix node*）し、設定を入力し直して保存してください。
 
 ---
 
@@ -33,10 +33,11 @@
   - `thought`: 雲型吹き出し（思考の泡付き）
   - `shout`: トゲトゲの爆発型吹き出し
   - `seed` パラメータ（ComfyUI標準の `control_after_generate` 対応）により、雲型やトゲの形状バリエーションを生成可能。
-- **しっぽ（尻尾）の向き・ターゲット指定・長さ調整**:
+- **しっぽ（尻尾）の向き・ターゲット指定・長さ・始点幅の調整**:
   - 向きは `bottom_left`（左下）、`bottom_right`（右下）、`top_left`（左上）、`top_right`（右上）、`target`（任意座標指定）、`none`（なし）から選択可能。
   - `target` モードでは `tail_target_x` / `tail_target_y` の正規化座標へ向けてしっぽを描画。
   - `tail_length` スライダーで長さを調整可能（`target` モードでは `1.0` で目標座標に到達）。
+  - `tail_width` スライダーで `ellipse` / `rounded_rect` のしっぽ始点幅を調整可能（`0.2` 〜 `3.0`）。
 - **吹き出し枠線描画の高速化**:
   - 枠線膨張処理を2倍キャンバス全体ではなく、吹き出しの外接矩形周辺のみを切り出して 3×3 `MaxFilter` を反復適用する方式に変更。
 - **吹き出し背景の透過率設定**:
@@ -100,6 +101,7 @@ git clone https://github.com/miya805843/ComfyUI-Speech-Bubble.git
 | `seed` | `INT` | `0` | 形状ランダムシード（生成後の制御: `randomize` / `fixed` 等対応）。 |
 | `tail_direction` | `ENUM` | `bottom_left`| しっぽの向き：`bottom_left`、`bottom_right`、`top_left`、`top_right`、`target`（任意座標指定）、`none`（なし）。 |
 | `tail_length` | `FLOAT` | `0.7` | しっぽの長さ倍率（`0.0` 〜 `3.0`）。`target` モードでは `1.0` で目標座標に到達。 |
+| `tail_width` | `FLOAT` | `1.0` | しっぽの始点幅倍率（`0.2` 〜 `3.0`、`1.0` で細め、`3.0` で広め）。`ellipse` / `rounded_rect` で有効。 |
 | `tail_target_x` / `tail_target_y` | `FLOAT` | `0.5`, `0.5` | しっぽ先端の目標座標（`0.0` 〜 `1.0`）。`tail_direction` が `target` のときに使用。 |
 | `bubble_color` | `STRING` | `#FFFFFF` | 吹き出し背景色。 |
 | `bubble_border_width` | `INT` | `3` | 吹き出し枠線の太さ（ピクセル単位）。 |
