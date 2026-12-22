@@ -21,104 +21,155 @@ class SpeechBubbleNode:
 
         return {
             "required": {
-                "image": ("IMAGE",),
+                # 入力・テキスト
+                "image": ("IMAGE", {
+                    "tooltip": "Input image tensor to composite the speech bubble onto."
+                }),
                 "text": ("STRING", {
                     "multiline": True,
-                    "default": "こんにちは！\nComfyUIへようこそ！"
+                    "default": "こんにちは！\nComfyUIへようこそ！",
+                    "tooltip": "Dialogue or caption text. Use full-width spaces for indenting."
                 }),
+                # テキストレイアウト
                 "direction": (["vertical", "horizontal"], {
-                    "default": "vertical"
+                    "default": "vertical",
+                    "tooltip": "Text layout direction: vertical (right-to-left columns) or horizontal."
                 }),
+                "max_chars_per_line": ("INT", {
+                    "default": 10,
+                    "min": 1,
+                    "max": 100,
+                    "step": 1,
+                    "tooltip": "Maximum number of characters per line or vertical column before wrapping."
+                }),
+                "line_spacing": ("INT", {
+                    "default": 6,
+                    "min": 0,
+                    "max": 50,
+                    "step": 1,
+                    "tooltip": "Spacing in pixels between lines or vertical columns."
+                }),
+                "char_spacing": ("INT", {
+                    "default": 0,
+                    "min": -20,
+                    "max": 50,
+                    "step": 1,
+                    "tooltip": "Extra spacing in pixels between characters (tracking). Negative values tighten spacing."
+                }),
+                # フォント・文字スタイル
+                "font_name": (font_names, {
+                    "default": default_font,
+                    "tooltip": "Font selected from system fonts or the local fonts/ directory."
+                }),
+                "font_size": ("INT", {
+                    "default": 36,
+                    "min": 8,
+                    "max": 256,
+                    "step": 1,
+                    "tooltip": "Font size in pixels."
+                }),
+                "text_color": ("STRING", {
+                    "default": "#000000",
+                    "tooltip": "Text color (hex code such as #000000 or color name)."
+                }),
+                "text_border_width": ("INT", {
+                    "default": 0,
+                    "min": 0,
+                    "max": 30,
+                    "step": 1,
+                    "tooltip": "Text outline thickness in pixels. Set to 0 for no outline."
+                }),
+                "text_border_color": ("STRING", {
+                    "default": "#FFFFFF",
+                    "tooltip": "Text outline color (hex code or color name)."
+                }),
+                # 吹き出し形状・配置
                 "bubble_type": (["ellipse", "rounded_rect", "thought", "shout"], {
-                    "default": "ellipse"
-                }),
-                "tail_direction": (["bottom_left", "bottom_right", "top_left", "top_right", "none"], {
-                    "default": "bottom_left"
-                }),
-                "tail_length": ("FLOAT", {
-                    "default": 0.7,
-                    "min": 0.0,
-                    "max": 3.0,
-                    "step": 0.05,
-                    "display": "slider"
+                    "default": "ellipse",
+                    "tooltip": "Speech bubble shape: ellipse, rounded_rect, thought, or shout."
                 }),
                 "pos_x": ("FLOAT", {
                     "default": 0.5,
                     "min": 0.0,
                     "max": 1.0,
                     "step": 0.01,
-                    "display": "slider"
+                    "display": "slider",
+                    "tooltip": "Normalized horizontal center position of the bubble (0.0 to 1.0)."
                 }),
                 "pos_y": ("FLOAT", {
                     "default": 0.35,
                     "min": 0.0,
                     "max": 1.0,
                     "step": 0.01,
-                    "display": "slider"
-                }),
-                "font_name": (font_names, {
-                    "default": default_font
-                }),
-                "font_size": ("INT", {
-                    "default": 36,
-                    "min": 8,
-                    "max": 256,
-                    "step": 1
-                }),
-                "text_color": ("STRING", {
-                    "default": "#000000"
-                }),
-                "text_border_width": ("INT", {
-                    "default": 0,
-                    "min": 0,
-                    "max": 30,
-                    "step": 1
-                }),
-                "text_border_color": ("STRING", {
-                    "default": "#FFFFFF"
-                }),
-                "bubble_color": ("STRING", {
-                    "default": "#FFFFFF"
-                }),
-                "bubble_border_width": ("INT", {
-                    "default": 3,
-                    "min": 0,
-                    "max": 30,
-                    "step": 1
-                }),
-                "bubble_border_color": ("STRING", {
-                    "default": "#000000"
+                    "display": "slider",
+                    "tooltip": "Normalized vertical center position of the bubble (0.0 to 1.0)."
                 }),
                 "padding": ("INT", {
                     "default": 24,
                     "min": 0,
                     "max": 200,
-                    "step": 1
-                }),
-                "max_chars_per_line": ("INT", {
-                    "default": 10,
-                    "min": 1,
-                    "max": 100,
-                    "step": 1
-                }),
-                "line_spacing": ("INT", {
-                    "default": 6,
-                    "min": 0,
-                    "max": 50,
-                    "step": 1
+                    "step": 1,
+                    "tooltip": "Padding in pixels between text and bubble boundary."
                 }),
                 "thought_bump_size": ("FLOAT", {
                     "default": 1.0,
                     "min": 0.2,
                     "max": 3.0,
                     "step": 0.05,
-                    "display": "slider"
+                    "display": "slider",
+                    "tooltip": "Size multiplier for thought cloud bumps and shout spike heights."
                 }),
                 "seed": ("INT", {
                     "default": 0,
                     "min": 0,
                     "max": 0xffffffffffffffff,
-                    "control_after_generate": "randomize"
+                    "control_after_generate": "randomize",
+                    "tooltip": "Random seed for procedural thought and shout bubble shapes."
+                }),
+                # しっぽ設定
+                "tail_direction": (["bottom_left", "bottom_right", "top_left", "top_right", "target", "none"], {
+                    "default": "bottom_left",
+                    "tooltip": "Tail direction preset, target (aim at tail_target_x/y), or none."
+                }),
+                "tail_length": ("FLOAT", {
+                    "default": 0.7,
+                    "min": 0.0,
+                    "max": 3.0,
+                    "step": 0.05,
+                    "display": "slider",
+                    "tooltip": "Tail length multiplier. In target mode, 1.0 reaches the target coordinates directly."
+                }),
+                "tail_target_x": ("FLOAT", {
+                    "default": 0.5,
+                    "min": 0.0,
+                    "max": 1.0,
+                    "step": 0.01,
+                    "display": "slider",
+                    "tooltip": "Normalized horizontal target position for the tail tip (used when tail_direction is target)."
+                }),
+                "tail_target_y": ("FLOAT", {
+                    "default": 0.5,
+                    "min": 0.0,
+                    "max": 1.0,
+                    "step": 0.01,
+                    "display": "slider",
+                    "tooltip": "Normalized vertical target position for the tail tip (used when tail_direction is target)."
+                }),
+                # 吹き出し色・枠線
+                "bubble_color": ("STRING", {
+                    "default": "#FFFFFF",
+                    "tooltip": "Bubble fill color (hex code or color name)."
+                }),
+                "bubble_border_width": ("INT", {
+                    "default": 3,
+                    "min": 0,
+                    "max": 30,
+                    "step": 1,
+                    "tooltip": "Bubble border thickness in pixels."
+                }),
+                "bubble_border_color": ("STRING", {
+                    "default": "#000000",
+                    "tooltip": "Bubble border color (hex code or color name)."
                 }),
             },
             "optional": {
@@ -127,14 +178,16 @@ class SpeechBubbleNode:
                     "min": 0.0,
                     "max": 1.0,
                     "step": 0.05,
-                    "display": "slider"
+                    "display": "slider",
+                    "tooltip": "Background opacity of the bubble fill (0.0 to 1.0). Keeps text and border opaque."
                 }),
                 "opacity": ("FLOAT", {
                     "default": 1.0,
                     "min": 0.0,
                     "max": 1.0,
                     "step": 0.05,
-                    "display": "slider"
+                    "display": "slider",
+                    "tooltip": "Overall opacity of the entire bubble overlay including text and border (0.0 to 1.0)."
                 }),
             }
         }
@@ -149,24 +202,27 @@ class SpeechBubbleNode:
         image,
         text: str,
         direction: str,
-        bubble_type: str,
-        tail_direction: str,
-        tail_length: float,
-        pos_x: float,
-        pos_y: float,
+        max_chars_per_line: int,
+        line_spacing: int,
         font_name: str,
         font_size: int,
         text_color: str,
         text_border_width: int,
         text_border_color: str,
+        bubble_type: str,
+        pos_x: float,
+        pos_y: float,
+        padding: int,
+        thought_bump_size: float,
+        seed: int,
+        tail_direction: str,
+        tail_length: float,
         bubble_color: str,
         bubble_border_width: int,
         bubble_border_color: str,
-        padding: int,
-        max_chars_per_line: int,
-        line_spacing: int,
-        thought_bump_size: float,
-        seed: int,
+        char_spacing: int = 0,
+        tail_target_x: float = 0.5,
+        tail_target_y: float = 0.5,
         bubble_opacity: float = 1.0,
         opacity: float = 1.0,
     ):
@@ -210,6 +266,8 @@ class SpeechBubbleNode:
                 bubble_opacity=bubble_opacity,
                 opacity=opacity,
                 seed=current_seed,
+                char_spacing=char_spacing,
+                tail_target_ratio=(tail_target_x, tail_target_y),
             )
 
             # アルファ合成

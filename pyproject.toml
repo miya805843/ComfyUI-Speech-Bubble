@@ -1,7 +1,7 @@
 [project]
 name = "comfyui-speech-bubble"
 description = "Composite customizable speech bubbles and Japanese/multilingual text onto images in ComfyUI."
-version = "1.0.0"
+version = "2.0.0"
 license = { file = "LICENSE" }
 dependencies = [
     "Pillow>=9.5.0",

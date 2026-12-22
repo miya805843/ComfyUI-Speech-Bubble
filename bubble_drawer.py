@@ -38,7 +38,8 @@ class BubbleDrawer:
         text: str,
         font: ImageFont.FreeTypeFont,
         max_chars_per_line: int,
-        line_spacing: int
+        line_spacing: int,
+        char_spacing: int = 0
     ) -> Tuple[List[str], int, int]:
         """横書きテキストの改行レイアウトと全体サイズを計算"""
         raw_lines = text.split("\n")
@@ -62,9 +63,22 @@ class BubbleDrawer:
         line_heights = []
 
         for line in lines:
-            bbox = draw.textbbox((0, 0), line if line else " ", font=font)
-            w = bbox[2] - bbox[0]
+            target = line if line else " "
+            bbox = draw.textbbox((0, 0), target, font=font)
             h = bbox[3] - bbox[1]
+            if char_spacing == 0:
+                w = bbox[2] - bbox[0]
+            else:
+                x_pos = 0.0
+                w_float = 0.0
+                last_idx = len(target) - 1
+                for idx, ch in enumerate(target):
+                    adv = draw.textlength(ch, font=font)
+                    ch_bbox = draw.textbbox((x_pos, 0), ch, font=font)
+                    w_float = max(w_float, x_pos + adv, float(ch_bbox[2]))
+                    if idx < last_idx:
+                        x_pos += max(1.0, adv + char_spacing)
+                w = int(math.ceil(w_float))
             if w > max_w:
                 max_w = w
             line_heights.append(h)
@@ -78,7 +92,8 @@ class BubbleDrawer:
         text: str,
         font: ImageFont.FreeTypeFont,
         max_chars_per_line: int,
-        line_spacing: int
+        line_spacing: int,
+        char_spacing: int = 0
     ) -> Tuple[List[str], int, int]:
         """縦書きテキストの列（カラム）分割と全体サイズを計算（右から左へ並ぶ）"""
         raw_lines = text.split("\n")
@@ -103,11 +118,13 @@ class BubbleDrawer:
         col_heights = []
         for col in columns:
             h = 0
-            for ch in col:
-                if ch in cls.PUNCTUATION_CHARS:
-                    h += int(char_size * 0.55)
+            last_idx = len(col) - 1
+            for idx, ch in enumerate(col):
+                base_step = int(char_size * 0.55) if ch in cls.PUNCTUATION_CHARS else char_size
+                if idx < last_idx:
+                    h += max(1, base_step + char_spacing)
                 else:
-                    h += char_size
+                    h += base_step
             col_heights.append(h)
 
         total_h = max(col_heights) if col_heights else char_size
@@ -128,9 +145,10 @@ class BubbleDrawer:
         max_chars_per_line: int,
         line_spacing: int,
         text_border_width: int = 0,
-        text_border_color: Optional[Tuple[int, int, int, int]] = None
+        text_border_color: Optional[Tuple[int, int, int, int]] = None,
+        char_spacing: int = 0
     ):
-        """テキストを描画（前揃え／上揃え・左揃えに対応し空白調整を容易に、文字縁取り対応）"""
+        """テキストを描画（前揃え／上揃え・左揃えに対応し空白調整を容易に、文字縁取り・文字間調整対応）"""
         x0, y0, x1, y1 = text_bbox
         box_w = x1 - x0
         box_h = y1 - y0
@@ -138,7 +156,7 @@ class BubbleDrawer:
         has_stroke = text_border_width > 0 and text_border_color is not None
 
         if direction == "horizontal":
-            lines, content_w, content_h = cls.layout_horizontal(text, font, max_chars_per_line, line_spacing)
+            lines, content_w, content_h = cls.layout_horizontal(text, font, max_chars_per_line, line_spacing, char_spacing=char_spacing)
             # 上下方向は中央揃え、左右方向は左揃え（前揃え）
             cur_y = y0 + (box_h - content_h) // 2
 
@@ -146,15 +164,25 @@ class BubbleDrawer:
                 line_bbox = draw.textbbox((0, 0), line if line else " ", font=font)
                 line_h = line_bbox[3] - line_bbox[1]
                 cur_x = x0
-                if has_stroke:
-                    draw.text((cur_x, cur_y), line, fill=text_color, font=font, stroke_width=text_border_width, stroke_fill=text_border_color)
+                if char_spacing == 0:
+                    if has_stroke:
+                        draw.text((cur_x, cur_y), line, fill=text_color, font=font, stroke_width=text_border_width, stroke_fill=text_border_color)
+                    else:
+                        draw.text((cur_x, cur_y), line, fill=text_color, font=font)
                 else:
-                    draw.text((cur_x, cur_y), line, fill=text_color, font=font)
+                    x_offset = 0.0
+                    for ch in line:
+                        if has_stroke:
+                            draw.text((cur_x + x_offset, cur_y), ch, fill=text_color, font=font, stroke_width=text_border_width, stroke_fill=text_border_color)
+                        else:
+                            draw.text((cur_x + x_offset, cur_y), ch, fill=text_color, font=font)
+                        adv = draw.textlength(ch, font=font)
+                        x_offset += max(1.0, adv + char_spacing)
                 cur_y += line_h + line_spacing
 
         else:
             # 縦書き（左右方向は中央揃え、上下方向は上揃え/前揃え）
-            columns, content_w, content_h = cls.layout_vertical(text, font, max_chars_per_line, line_spacing)
+            columns, content_w, content_h = cls.layout_vertical(text, font, max_chars_per_line, line_spacing, char_spacing=char_spacing)
             sample_bbox = draw.textbbox((0, 0), "あ", font=font)
             char_w = sample_bbox[2] - sample_bbox[0]
             char_h = sample_bbox[3] - sample_bbox[1]
@@ -190,7 +218,8 @@ class BubbleDrawer:
                                 draw.text((col_x, cur_y), ch, fill=text_color, font=font, stroke_width=text_border_width, stroke_fill=text_border_color)
                             else:
                                 draw.text((col_x, cur_y), ch, fill=text_color, font=font)
-                        cur_y += int(char_cell * 0.55)
+                        base_step = int(char_cell * 0.55)
+                        cur_y += max(1, base_step + char_spacing)
 
                     elif ch in cls.SMALL_CHARS:
                         # 促音・拗音などの小書き文字（右上寄り）
@@ -203,7 +232,7 @@ class BubbleDrawer:
                             draw.text((px, py), ch, fill=text_color, font=font, stroke_width=text_border_width, stroke_fill=text_border_color)
                         else:
                             draw.text((px, py), ch, fill=text_color, font=font)
-                        cur_y += char_cell
+                        cur_y += max(1, char_cell + char_spacing)
 
                     elif ch in cls.ROTATE_CHARS:
                         # 90度回転して描画（長音記号や括弧）
@@ -231,10 +260,15 @@ class BubbleDrawer:
                             else:
                                 cd.text(((tw - cw) // 2 - cb[0], (tw - ch_h) // 2 - cb[1]), ch, fill=text_color, font=font)
                             rot_ch = ch_img.rotate(-90, resample=Image.Resampling.BILINEAR)
-                            target_x = col_x + (char_cell - tw) // 2
+                            rot_bbox = rot_ch.getbbox()
+                            if rot_bbox:
+                                ink_cx = (rot_bbox[0] + rot_bbox[2]) / 2.0
+                                target_x = int(round(col_x + char_cell / 2.0 - ink_cx))
+                            else:
+                                target_x = col_x + (char_cell - tw) // 2
                             target_y = cur_y + (char_cell - tw) // 2
                             canvas.paste(rot_ch, (target_x, target_y), rot_ch)
-                        cur_y += char_cell
+                        cur_y += max(1, char_cell + char_spacing)
 
                     else:
                         actual_bbox = draw.textbbox((0, 0), ch, font=font)
@@ -246,7 +280,7 @@ class BubbleDrawer:
                             draw.text((px, py), ch, fill=text_color, font=font, stroke_width=text_border_width, stroke_fill=text_border_color)
                         else:
                             draw.text((px, py), ch, fill=text_color, font=font)
-                        cur_y += char_cell
+                        cur_y += max(1, char_cell + char_spacing)
 
     @classmethod
     def render_bubble(
@@ -272,6 +306,8 @@ class BubbleDrawer:
         bubble_opacity: float = 1.0,
         opacity: float = 1.0,
         seed: int = 0,
+        char_spacing: int = 0,
+        tail_target_ratio: Tuple[float, float] = (0.5, 0.5),
     ) -> Image.Image:
         """高品質な吹き出し画像を生成（透明背景RGBA）"""
         img_w, img_h = image_size
@@ -280,9 +316,9 @@ class BubbleDrawer:
 
         # テキストサイズ計算
         if direction == "horizontal":
-            _, content_w, content_h = cls.layout_horizontal(text, font, max_chars_per_line, line_spacing)
+            _, content_w, content_h = cls.layout_horizontal(text, font, max_chars_per_line, line_spacing, char_spacing=char_spacing)
         else:
-            _, content_w, content_h = cls.layout_vertical(text, font, max_chars_per_line, line_spacing)
+            _, content_w, content_h = cls.layout_vertical(text, font, max_chars_per_line, line_spacing, char_spacing=char_spacing)
 
         # 幾何学的に内接する黄金比サイズ計算（パディングに忠実で、かつ文字が境界線に触れない）
         if bubble_type == "rounded_rect":
@@ -348,22 +384,39 @@ class BubbleDrawer:
         shape_mask = Image.new("L", (canvas_w, canvas_h), 0)
         mask_draw = ImageDraw.Draw(shape_mask)
 
+        # ターゲット座標指定時のみ画像比率から2倍キャンバス座標へ変換
+        tail_target_pos: Optional[Tuple[float, float]] = None
+        if tail_direction == "target":
+            tail_target_pos = (
+                img_w * tail_target_ratio[0] * scale,
+                img_h * tail_target_ratio[1] * scale,
+            )
+
         # 形状に応じたシルエットを白(255)で塗りつぶし
         if bubble_type == "ellipse":
-            cls._draw_ellipse_silhouette(mask_draw, sbx0, sby0, sbx1, sby1, tail_direction, tail_length)
+            cls._draw_ellipse_silhouette(mask_draw, sbx0, sby0, sbx1, sby1, tail_direction, tail_length, tail_target_pos=tail_target_pos)
         elif bubble_type == "rounded_rect":
-            cls._draw_rounded_rect_silhouette(mask_draw, sbx0, sby0, sbx1, sby1, tail_direction, tail_length)
+            cls._draw_rounded_rect_silhouette(mask_draw, sbx0, sby0, sbx1, sby1, tail_direction, tail_length, tail_target_pos=tail_target_pos)
         elif bubble_type == "thought":
             cls._draw_thought_silhouette(mask_draw, sbx0, sby0, sbx1, sby1, tail_direction, tail_length, rng, thought_bump_size)
         elif bubble_type == "shout":
-            cls._draw_shout_silhouette(mask_draw, sbx0, sby0, sbx1, sby1, tail_direction, tail_length, rng, padding * scale, thought_bump_size)
+            cls._draw_shout_silhouette(mask_draw, sbx0, sby0, sbx1, sby1, tail_direction, tail_length, rng, padding * scale, thought_bump_size, tail_target_pos=tail_target_pos)
 
-        # 枠線（外側拡張下敷き方式で境界線の隙間を完全に排除）
-        if sb_width > 0 and d_col[3] > 0:
-            kernel_size = sb_width * 2 + 1
-            dilated_mask = shape_mask.filter(ImageFilter.MaxFilter(kernel_size))
-            border_layer = Image.new("RGBA", (canvas_w, canvas_h), d_col)
-            canvas.paste(border_layer, (0, 0), dilated_mask)
+        # 枠線（吹き出し周辺領域のみ切り出して 3x3 MaxFilter を反復適用）
+        shape_bbox = shape_mask.getbbox()
+        if sb_width > 0 and d_col[3] > 0 and shape_bbox:
+            x0, y0, x1, y1 = shape_bbox
+            crop_box = (
+                max(0, x0 - sb_width),
+                max(0, y0 - sb_width),
+                min(canvas_w, x1 + sb_width),
+                min(canvas_h, y1 + sb_width),
+            )
+            region = shape_mask.crop(crop_box)
+            for _ in range(sb_width):
+                region = region.filter(ImageFilter.MaxFilter(3))
+            border_patch = Image.new("RGBA", region.size, d_col)
+            canvas.paste(border_patch, crop_box[:2], region)
 
         # 吹き出し内側の塗りつぶし
         if b_col[3] > 0:
@@ -372,7 +425,7 @@ class BubbleDrawer:
 
         # 思考バブル（モコモコ）のしっぽの小丸を描画
         if bubble_type == "thought" and tail_direction != "none":
-            cls._draw_thought_tail_dots(canvas, cx * scale, cy * scale, bubble_w * scale / 2, bubble_h * scale / 2, tail_direction, tail_length, b_col, d_col, sb_width, rng, thought_bump_size)
+            cls._draw_thought_tail_dots(canvas, cx * scale, cy * scale, bubble_w * scale / 2, bubble_h * scale / 2, tail_direction, tail_length, b_col, d_col, sb_width, rng, thought_bump_size, tail_target_pos=tail_target_pos)
 
         scaled_font = font
         try:
@@ -401,26 +454,27 @@ class BubbleDrawer:
             max_chars_per_line,
             line_spacing * scale,
             text_border_width=scaled_text_border_width,
-            text_border_color=tb_col
+            text_border_color=tb_col,
+            char_spacing=char_spacing * scale
         )
 
         result = canvas.resize((img_w, img_h), Image.Resampling.LANCZOS)
         return result
 
     @classmethod
-    def _draw_ellipse_silhouette(cls, draw, x0, y0, x1, y1, tail_dir, tail_length):
+    def _draw_ellipse_silhouette(cls, draw, x0, y0, x1, y1, tail_dir, tail_length, tail_target_pos: Optional[Tuple[float, float]] = None):
         cx = (x0 + x1) / 2
         cy = (y0 + y1) / 2
         rx = (x1 - x0) / 2
         ry = (y1 - y0) / 2
         draw.ellipse([x0, y0, x1, y1], fill=255)
         if tail_dir != "none" and tail_length > 0:
-            tail_points = cls._get_tail_points(cx, cy, rx, ry, tail_dir, tail_length)
+            tail_points = cls._get_tail_points(cx, cy, rx, ry, tail_dir, tail_length, tail_target_pos=tail_target_pos)
             if tail_points:
                 draw.polygon(tail_points, fill=255)
 
     @classmethod
-    def _draw_rounded_rect_silhouette(cls, draw, x0, y0, x1, y1, tail_dir, tail_length):
+    def _draw_rounded_rect_silhouette(cls, draw, x0, y0, x1, y1, tail_dir, tail_length, tail_target_pos: Optional[Tuple[float, float]] = None):
         radius = min((x1 - x0), (y1 - y0)) * 0.15
         draw.rounded_rectangle([x0, y0, x1, y1], radius=radius, fill=255)
         if tail_dir != "none" and tail_length > 0:
@@ -428,7 +482,7 @@ class BubbleDrawer:
             cy = (y0 + y1) / 2
             rx = (x1 - x0) / 2
             ry = (y1 - y0) / 2
-            tail_points = cls._get_tail_points(cx, cy, rx, ry, tail_dir, tail_length)
+            tail_points = cls._get_tail_points(cx, cy, rx, ry, tail_dir, tail_length, tail_target_pos=tail_target_pos)
             if tail_points:
                 draw.polygon(tail_points, fill=255)
 
@@ -490,7 +544,7 @@ class BubbleDrawer:
             draw.ellipse([bx - r, by - r, bx + r, by + r], fill=255)
 
     @classmethod
-    def _draw_shout_silhouette(cls, draw, x0, y0, x1, y1, tail_dir, tail_length, rng: random.Random, scaled_padding: float, spike_scale: float = 1.0):
+    def _draw_shout_silhouette(cls, draw, x0, y0, x1, y1, tail_dir, tail_length, rng: random.Random, scaled_padding: float, spike_scale: float = 1.0, tail_target_pos: Optional[Tuple[float, float]] = None):
         """基準楕円から谷を0〜padding、山をpadding〜2*paddingの範囲でランダム配置する迫力ある叫びバブル"""
         cx = (x0 + x1) / 2
         cy = (y0 + y1) / 2
@@ -499,7 +553,12 @@ class BubbleDrawer:
 
         points = []
         num_spikes = rng.randint(22, 26)
-        tail_angle = cls._get_tail_angle(tail_dir)
+        target_info = None
+        if tail_dir == "target" and tail_target_pos is not None:
+            target_info = cls._resolve_target_tail(cx, cy, base_rx, base_ry, tail_target_pos)
+            tail_angle = target_info[0] if target_info is not None else 0.0
+        else:
+            tail_angle = cls._get_tail_angle(tail_dir)
 
         for i in range(num_spikes * 2):
             base_angle = math.pi * i / num_spikes
@@ -512,16 +571,24 @@ class BubbleDrawer:
             if is_peak:
                 # 山（peak）: 基準の山の高さを 1.25〜2.50 倍とし、spike_scale で自在に調整可能
                 peak_dist = scaled_padding * rng.uniform(1.25, 2.50) * max(0.1, spike_scale)
+                extra_x = 0.0
+                extra_y = 0.0
 
                 # しっぽ方向：最も近い山を中心に鋭く伸ばす
                 if tail_dir != "none" and tail_length > 0:
                     ang_diff = abs((angle - tail_angle + math.pi) % (2 * math.pi) - math.pi)
                     if ang_diff < 0.25:
                         tail_factor = max(0.0, math.cos(ang_diff * (math.pi / 0.50)))
-                        peak_dist += max(base_rx, base_ry) * 0.90 * tail_length * tail_factor
+                        if tail_dir == "target":
+                            if target_info is not None:
+                                _, _, _, diff_x, diff_y = target_info
+                                extra_x = diff_x * tail_length * tail_factor
+                                extra_y = diff_y * tail_length * tail_factor
+                        else:
+                            peak_dist += max(base_rx, base_ry) * 0.90 * tail_length * tail_factor
 
-                px = cx + (base_rx + peak_dist) * cos_a
-                py = cy + (base_ry + peak_dist) * sin_a
+                px = cx + (base_rx + peak_dist) * cos_a + extra_x
+                py = cy + (base_ry + peak_dist) * sin_a + extra_y
             else:
                 # 谷（valley）: 基準円の円周から 0 〜 0.60*padding（文字領域には絶対に入らない安全マージン）
                 valley_dist = scaled_padding * rng.uniform(0.10, 0.60)
@@ -533,30 +600,39 @@ class BubbleDrawer:
         draw.polygon(points, fill=255)
 
     @classmethod
-    def _draw_thought_tail_dots(cls, canvas, cx, cy, rx, ry, tail_dir, tail_length, fill, outline, width, rng: random.Random, bump_scale: float = 1.0):
+    def _draw_thought_tail_dots(cls, canvas, cx, cy, rx, ry, tail_dir, tail_length, fill, outline, width, rng: random.Random, bump_scale: float = 1.0, tail_target_pos: Optional[Tuple[float, float]] = None):
         """思考バブルのしっぽ（雲のフチから直接連なる独立した小丸群）を描画"""
         if tail_length <= 0:
             return
-
-        angle = cls._get_tail_angle(tail_dir)
-        cos_a = math.cos(angle)
-        sin_a = math.sin(angle)
 
         base_num = 10
         num_bumps = max(5, min(24, int(base_num / max(0.1, bump_scale))))
         perimeter = 2 * math.pi * math.sqrt((rx**2 + ry**2) / 2)
         bump_r = (perimeter / num_bumps) * 0.60
 
-        # 外縁座標（rx, ry）から出発
-        edge_x = cx + rx * cos_a
-        edge_y = cy + ry * sin_a
+        if tail_dir == "target" and tail_target_pos is not None:
+            target_info = cls._resolve_target_tail(cx, cy, rx, ry, tail_target_pos)
+            if target_info is None:
+                return
+            _, edge_x, edge_y, diff_x, diff_y = target_info
+            reach_x = diff_x * tail_length
+            reach_y = diff_y * tail_length
+        else:
+            angle = cls._get_tail_angle(tail_dir)
+            cos_a = math.cos(angle)
+            sin_a = math.sin(angle)
+            # 外縁座標（rx, ry）から出発
+            edge_x = cx + rx * cos_a
+            edge_y = cy + ry * sin_a
+            # 通常楕円のしっぽ先端と同じ到達距離にする
+            tail_reach = max(rx, ry) * tail_length
+            reach_x = tail_reach * cos_a
+            reach_y = tail_reach * sin_a
 
-        # 通常楕円のしっぽ先端と同じ到達距離にする
-        tail_reach = max(rx, ry) * tail_length
         dots = [
-            (edge_x + tail_reach * 0.20 * cos_a, edge_y + tail_reach * 0.20 * sin_a, bump_r * 0.40),
-            (edge_x + tail_reach * 0.55 * cos_a, edge_y + tail_reach * 0.55 * sin_a, bump_r * 0.26),
-            (edge_x + tail_reach * 0.90 * cos_a, edge_y + tail_reach * 0.90 * sin_a, bump_r * 0.16),
+            (edge_x + reach_x * 0.20, edge_y + reach_y * 0.20, bump_r * 0.40),
+            (edge_x + reach_x * 0.55, edge_y + reach_y * 0.55, bump_r * 0.26),
+            (edge_x + reach_x * 0.90, edge_y + reach_y * 0.90, bump_r * 0.16),
         ]
 
         draw = ImageDraw.Draw(canvas)
@@ -567,9 +643,41 @@ class BubbleDrawer:
                 draw.ellipse([dx - dr, dy - dr, dx + dr, dy + dr], fill=fill)
 
     @classmethod
-    def _get_tail_points(cls, cx, cy, rx, ry, tail_dir, tail_length) -> Optional[List[Tuple[float, float]]]:
-        angle = cls._get_tail_angle(tail_dir)
+    def _resolve_target_tail(
+        cls,
+        cx: float,
+        cy: float,
+        rx: float,
+        ry: float,
+        target_pos: Tuple[float, float],
+    ) -> Optional[Tuple[float, float, float, float, float]]:
+        """目標座標に対する楕円周上の始点・角度・到達差分を算出（内部・境界上は None）"""
+        tx, ty = target_pos
+        dx = tx - cx
+        dy = ty - cy
+        nx = dx / max(rx, 1e-6)
+        ny = dy / max(ry, 1e-6)
+        if math.hypot(nx, ny) <= 1.0:
+            return None
+        param_angle = math.atan2(ny, nx)
+        edge_x = cx + rx * math.cos(param_angle)
+        edge_y = cy + ry * math.sin(param_angle)
+        return (param_angle, edge_x, edge_y, tx - edge_x, ty - edge_y)
+
+    @classmethod
+    def _get_tail_points(cls, cx, cy, rx, ry, tail_dir, tail_length, tail_target_pos: Optional[Tuple[float, float]] = None) -> Optional[List[Tuple[float, float]]]:
         spread = 0.25
+        if tail_dir == "target" and tail_target_pos is not None:
+            target_info = cls._resolve_target_tail(cx, cy, rx, ry, tail_target_pos)
+            if target_info is None:
+                return None
+            param_angle, edge_x, edge_y, reach_x, reach_y = target_info
+            p0 = (cx + rx * math.cos(param_angle - spread), cy + ry * math.sin(param_angle - spread))
+            p1 = (edge_x + reach_x * tail_length, edge_y + reach_y * tail_length)
+            p2 = (cx + rx * math.cos(param_angle + spread), cy + ry * math.sin(param_angle + spread))
+            return [p0, p1, p2]
+
+        angle = cls._get_tail_angle(tail_dir)
         length = max(rx, ry) * tail_length
 
         p0 = (cx + rx * math.cos(angle - spread), cy + ry * math.sin(angle - spread))
